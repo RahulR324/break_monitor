@@ -1,14 +1,15 @@
 import { formatDuration, getBarColor, getUsageColor, getElapsedMinutes } from '@/utils/time';
+import { useNow } from '@/hooks/useNow';
 import type { BreakEntry } from '@/types';
 import { DAILY_LIMIT_MINUTES } from '@/types';
 
 interface BreakProgressProps {
   entries: BreakEntry[];
   today: string;
-  now: Date;
 }
 
-export function BreakProgress({ entries, today, now }: BreakProgressProps) {
+export function BreakProgress({ entries, today }: BreakProgressProps) {
+  const now = useNow(1000);
   const completedTotal = entries
     .filter((e) => e.date === today && e.durationMinutes !== null)
     .reduce((sum, e) => sum + (e.durationMinutes as number), 0);

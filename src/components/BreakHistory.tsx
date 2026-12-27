@@ -1,8 +1,23 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Trash2, Clock, History, ChevronDown, ChevronUp } from 'lucide-react';
 import { formatDuration, formatTimeDisplay, formatDateDisplay } from '@/utils/time';
 import type { BreakEntry } from '@/types';
 import { DAILY_LIMIT_MINUTES } from '@/types';
+
+const MONTHS = [
+  { value: '01', label: 'January' },
+  { value: '02', label: 'February' },
+  { value: '03', label: 'March' },
+  { value: '04', label: 'April' },
+  { value: '05', label: 'May' },
+  { value: '06', label: 'June' },
+  { value: '07', label: 'July' },
+  { value: '08', label: 'August' },
+  { value: '09', label: 'September' },
+  { value: '10', label: 'October' },
+  { value: '11', label: 'November' },
+  { value: '12', label: 'December' },
+];
 
 interface BreakHistoryProps {
   entries: BreakEntry[];
@@ -38,8 +53,32 @@ function groupByDate(entries: BreakEntry[]): DayGroup[] {
 export function BreakHistory({ entries, onDelete, onClearAll }: BreakHistoryProps) {
   const [expandedDays, setExpandedDays] = useState<Set<string>>(new Set());
   const [confirmClear, setConfirmClear] = useState(false);
+  const [selectedYear, setSelectedYear] = useState<string>('all');
+  const [selectedMonth, setSelectedMonth] = useState<string>('all');
 
-  const groups = groupByDate(entries);
+  const availableYears = useMemo(() => {
+    const years = new Set(entries.map((e) => e.date.split('-')[0]));
+    return Array.from(years).sort((a, b) => b.localeCompare(a));
+  }, [entries]);
+
+  const filteredEntries = useMemo(() => {
+    return entries.filter((entry) => {
+      const [year, month] = entry.date.split('-');
+      if (selectedYear !== 'all' && year !== selectedYear) return false;
+      if (selectedMonth !== 'all' && month !== selectedMonth) return false;
+      return true;
+    });
+  }, [entries, selectedYear, selectedMonth]);
+
+  const groups = useMemo(() => groupByDate(filteredEntries), [filteredEntries]);
+  const filteredTotal = useMemo(
+    () =>
+      filteredEntries
+        .filter((e) => e.durationMinutes !== null)
+        .reduce((sum, e) => sum + (e.durationMinutes as number), 0),
+    [filteredEntries]
+  );
+  const isFiltered = selectedYear !== 'all' || selectedMonth !== 'all';
 
   const toggleDay = (date: string) => {
     setExpandedDays((prev) => {
@@ -109,8 +148,66 @@ export function BreakHistory({ entries, onDelete, onClearAll }: BreakHistoryProp
         )}
       </div>
 
-      <div className="mt-4 space-y-3">
-        {groups.map((group) => {
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={selectedMonth}
+            onChange={(e) => setSelectedMonth(e.target.value)}
+            aria-label="Filter by month"
+            className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-slate-400 focus:outline-none"
+          >
+            <option value="all">All months</option>
+            {MONTHS.map((m) => (
+              <option key={m.value} value={m.value}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={selectedYear}
+            onChange={(e) => setSelectedYear(e.target.value)}
+            aria-label="Filter by year"
+            className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-slate-400 focus:outline-none"
+          >
+            <option value="all">All years</option>
+            {availableYears.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+
+          {isFiltered && (
+            <button
+              onClick={() => {
+                setSelectedMonth('all');
+                setSelectedYear('all');
+              }}
+              className="text-xs font-medium text-slate-500 transition-colors hover:text-slate-800"
+            >
+              Reset
+            </button>
+          )}
+        </div>
+
+        <span className="text-xs font-medium text-slate-500">
+          Total: {formatDuration(filteredTotal)}
+        </span>
+      </div>
+
+      {groups.length === 0 ? (
+        <div className="mt-6 flex flex-col items-center justify-center py-8 text-center">
+          <p className="text-sm font-medium text-slate-600">
+            No breaks found for the selected period
+          </p>
+          <p className="mt-1 text-xs text-slate-400">
+            Try choosing a different month or year
+          </p>
+        </div>
+      ) : (
+        <div className="mt-4 space-y-3">
+          {groups.map((group) => {
           const isExpanded = expandedDays.has(group.date);
           const overLimit = group.total > DAILY_LIMIT_MINUTES;
           const visibleEntries = isExpanded
@@ -195,7 +292,8 @@ export function BreakHistory({ entries, onDelete, onClearAll }: BreakHistoryProp
             </div>
           );
         })}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -46,12 +46,8 @@ export function getTodayString(): string {
 export function calculateDuration(start: string, end: string): number {
   const [sh, sm] = start.split(':').map(Number);
   const [eh, em] = end.split(':').map(Number);
-  let startMin = sh * 60 + sm;
-  let endMin = eh * 60 + em;
-
-  if (endMin < startMin) {
-    endMin += 24 * 60;
-  }
+  const startMin = sh * 60 + sm;
+  const endMin = eh * 60 + em;
 
   return endMin - startMin;
 }
@@ -77,9 +73,8 @@ export function getElapsedMinutes(startTime: string, now: Date): number {
   const [sh, sm] = startTime.split(':').map(Number);
   const startTotalSec = sh * 3600 + sm * 60;
   const nowTotalSec = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
-  let diff = nowTotalSec - startTotalSec;
-  if (diff < 0) diff += 24 * 3600;
-  return diff / 60;
+  const diff = nowTotalSec - startTotalSec;
+  return diff > 0 ? diff / 60 : 0;
 }
 
 export function formatLiveDuration(minutes: number): string {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Play, Square, AlertCircle, Clock, AlertTriangle } from 'lucide-react';
-import { getTodayString, getCurrentTimeString, calculateDuration } from '@/utils/time';
+import { getTodayString, getCurrentTimeString, calculateDuration, formatTimeDisplay } from '@/utils/time';
 import type { BreakEntry } from '@/types';
 import { DAILY_LIMIT_MINUTES } from '@/types';
 
@@ -86,7 +86,7 @@ export function BreakForm({
           <div className="flex items-center justify-between text-sm">
             <span className="text-slate-500">Started at</span>
             <span className="font-semibold text-slate-900">
-              {activeBreak.startTime}
+              {formatTimeDisplay(activeBreak.startTime)}
             </span>
           </div>
           {activeBreak.note && (
