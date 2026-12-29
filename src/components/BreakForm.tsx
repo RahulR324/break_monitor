@@ -23,16 +23,15 @@ export function BreakForm({
   const [error, setError] = useState('');
   const [overLimitMsg, setOverLimitMsg] = useState('');
 
-  const today = getTodayString();
-
   const handleStart = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setOverLimitMsg('');
 
     const time = startTime || getCurrentTimeString();
+    const currentDate = getTodayString();
 
-    onStart(time, note.trim(), today);
+    onStart(time, note.trim(), currentDate);
 
     setStartTime('');
     setNote('');
