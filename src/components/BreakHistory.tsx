@@ -1,6 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Trash2, Clock, History, ChevronDown, ChevronUp } from 'lucide-react';
-import { formatDuration, formatTimeDisplay, formatDateDisplay } from '@/utils/time';
+import {
+  formatDuration,
+  formatTimeDisplay,
+  formatDateDisplay,
+  getTodayString,
+} from '@/utils/time';
 import type { BreakEntry } from '@/types';
 import { DAILY_LIMIT_MINUTES } from '@/types';
 
@@ -53,13 +58,15 @@ function groupByDate(entries: BreakEntry[]): DayGroup[] {
 export function BreakHistory({ entries, onDelete, onClearAll }: BreakHistoryProps) {
   const [expandedDays, setExpandedDays] = useState<Set<string>>(new Set());
   const [confirmClear, setConfirmClear] = useState(false);
-  const [selectedYear, setSelectedYear] = useState<string>('all');
-  const [selectedMonth, setSelectedMonth] = useState<string>('all');
+  const [currentYear, currentMonth] = getTodayString().split('-');
+  const [selectedYear, setSelectedYear] = useState<string>(currentYear);
+  const [selectedMonth, setSelectedMonth] = useState<string>(currentMonth);
 
   const availableYears = useMemo(() => {
     const years = new Set(entries.map((e) => e.date.split('-')[0]));
+    years.add(currentYear);
     return Array.from(years).sort((a, b) => b.localeCompare(a));
-  }, [entries]);
+  }, [entries, currentYear]);
 
   const filteredEntries = useMemo(() => {
     return entries.filter((entry) => {
@@ -78,7 +85,7 @@ export function BreakHistory({ entries, onDelete, onClearAll }: BreakHistoryProp
         .reduce((sum, e) => sum + (e.durationMinutes as number), 0),
     [filteredEntries]
   );
-  const isFiltered = selectedYear !== 'all' || selectedMonth !== 'all';
+  const isFiltered = selectedYear !== currentYear || selectedMonth !== currentMonth;
 
   const toggleDay = (date: string) => {
     setExpandedDays((prev) => {
@@ -181,12 +188,12 @@ export function BreakHistory({ entries, onDelete, onClearAll }: BreakHistoryProp
           {isFiltered && (
             <button
               onClick={() => {
-                setSelectedMonth('all');
-                setSelectedYear('all');
+                setSelectedMonth(currentMonth);
+                setSelectedYear(currentYear);
               }}
               className="text-xs font-medium text-slate-500 transition-colors hover:text-slate-800"
             >
-              Reset
+              Current month
             </button>
           )}
         </div>
